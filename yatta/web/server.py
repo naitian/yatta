@@ -113,4 +113,4 @@ class Server:
 
     def run_prod(self):
         with self.yatta.session():
-            uvicorn.run(self.app, port=self.port)
+            uvicorn.run(self.app, port=self.port, host=self.host)
