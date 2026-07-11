@@ -125,7 +125,7 @@ class AnnotationAssignment(SQLModel, table=True):
 # We might want to add a function that normalizes different types of data into
 # JSON
 class ComponentAssignment(BaseModel):
-    datum: Json | dict | int | str
+    datum: Json | dict | int | str | list
     annotation: Json | None
 
 
