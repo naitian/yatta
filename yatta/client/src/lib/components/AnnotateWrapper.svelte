@@ -22,19 +22,12 @@
 
 			let attempts = 0;
 			const reconnect = () => {
-				if (
-					socket &&
-					(socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
-				) {
-					tryReload();
-					return;
-				}
 				if (attempts >= maxAttempts) {
 					console.error('[HMR] Could not reconnect to server');
 					return;
 				}
 				attempts++;
-				console.log(`[HMR] Attempting to reconnect... (${attempts})`);
+				console.log(`[HMR] Attempting to reconnect... (${attempts}/${maxAttempts})`);
 				socket = new WebSocket(`ws://${window.location.host}/hmr`);
 				socket.addEventListener('open', () => {
 					console.log('[HMR] Reconnected');

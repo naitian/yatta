@@ -31,5 +31,13 @@ with yatta.session():
     yatta.assign_tasks()
     yatta.assign_all_orderings()
 
-server = Server(yatta, port=5000, secret_key="very_secret_key", dev=True, hmr=True)
+server = Server(
+    yatta,
+    port=5000,
+    secret_key="very_secret_key",
+    dev=True,
+    hmr=False,
+    vite_frontend=True,
+    host="0.0.0.0",
+)
 server.run()

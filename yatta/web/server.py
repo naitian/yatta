@@ -8,7 +8,7 @@ from quart_schema import QuartSchema
 
 from yatta.core import Yatta
 from yatta.utils import SRC_DIR
-from yatta.web.dev import SERVER_DEV_PORT
+from yatta.web.dev import SERVER_DEV_PORT, run_frontend_dev, setup_frontend_dev
 
 from .api import create_api
 
@@ -49,7 +49,6 @@ class Server:
         self.access_timeout = access_timeout
         self.app = self.setup_app()
 
-
     def setup_app(self):
         api = create_api(self.yatta, self.secret_key, self.access_timeout)
         file_change_event = asyncio.Event()
@@ -83,8 +82,6 @@ class Server:
                 return await send_from_directory(
                     SRC_DIR / "client" / "dist", "index.html"
                 )
-        else:
-            self.port = SERVER_DEV_PORT
 
         if self.hmr:
 
@@ -98,8 +95,10 @@ class Server:
         @app.before_serving
         async def setup():
             if self.hmr:
+                print("Setting up file watcher for hot module reloading...")
                 for component in self.yatta.task.values():
                     if component.dev:
+                        print(f"Watching component '{component.name}' for changes...")
                         asyncio.create_task(component.watch(file_change_event))
 
         return app
@@ -108,8 +107,22 @@ class Server:
         return self.run_dev() if self.dev else self.run_prod()
 
     def run_dev(self):
-        with self.yatta.session():
-            self.app.run(port=self.port, host=self.host, debug=True, use_reloader=True)
+        if self.vite_frontend:
+            print("Routing through frontend dev server...")
+            dev_setup = setup_frontend_dev()
+            if not dev_setup:
+                print("Failed to set up frontend development server. Exiting.")
+                return
+            run_frontend_dev(port=self.port)
+            with self.yatta.session():
+                self.app.run(
+                    port=SERVER_DEV_PORT, host=self.host, debug=True, use_reloader=True
+                )
+        else:
+            with self.yatta.session():
+                self.app.run(
+                    port=self.port, host=self.host, debug=True, use_reloader=True
+                )
 
     def run_prod(self):
         with self.yatta.session():
