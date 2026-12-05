@@ -1,6 +1,6 @@
 [project]
 name = "yatta-tool"
-version = "0.3.3"
+version = "0.3.4"
 description = ""
 authors = [{ name = "Naitian Zhou", email = "naitian@naitian.org" }]
 requires-python = ">=3.10,<4"
