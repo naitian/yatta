@@ -34,8 +34,10 @@ class Component:
             self._css = self._read_file_if_path(self._css)
 
     async def watch(self, event: Event):
-        if self.dev:
-            async for change in watchfiles.awatch(*[f for f in [self._esm, self._css] if isinstance(f, Path)]):
+        paths = [f for f in [self._esm, self._css] if isinstance(f, Path)]
+        # awatch with no paths blocks forever without watching anything
+        if self.dev and paths:
+            async for change in watchfiles.awatch(*paths):
                 print(f"File changed: {change}")
                 event.set()
 

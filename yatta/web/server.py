@@ -83,23 +83,44 @@ class Server:
                     SRC_DIR / "client" / "dist", "index.html"
                 )
 
+        @app.get("/api/config")
+        async def config():
+            return {"hmr": self.hmr}
+
         if self.hmr:
+            # one queue per connected client, so every client gets every reload
+            hmr_clients: set[asyncio.Queue] = set()
 
             @app.websocket("/hmr")
             async def hmr():
+                queue = asyncio.Queue()
+                hmr_clients.add(queue)
+                try:
+                    while True:
+                        await queue.get()
+                        await websocket.send("reload")
+                finally:
+                    hmr_clients.discard(queue)
+
+            async def broadcast_changes():
                 while True:
                     await file_change_event.wait()
-                    await websocket.send("reload")
                     file_change_event.clear()
+                    for queue in hmr_clients:
+                        queue.put_nowait(None)
 
         @app.before_serving
         async def setup():
             if self.hmr:
                 print("Setting up file watcher for hot module reloading...")
+                # keep references so the tasks aren't garbage collected
+                self._hmr_tasks = [asyncio.create_task(broadcast_changes())]
                 for component in self.yatta.task.values():
                     if component.dev:
                         print(f"Watching component '{component.name}' for changes...")
-                        asyncio.create_task(component.watch(file_change_event))
+                        self._hmr_tasks.append(
+                            asyncio.create_task(component.watch(file_change_event))
+                        )
 
         return app
 

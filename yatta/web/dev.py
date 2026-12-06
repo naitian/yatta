@@ -9,7 +9,7 @@ import time
 import sys
 import urllib.request
 
-from yatta.utils import FRONTEND_DIR, SRC_DIR
+from yatta.utils import FRONTEND_DIR
 
 SERVER_DEV_PORT = 4123
 
@@ -76,7 +76,6 @@ def run_frontend_dev(port: int = 5173) -> None:
         print(f"Vite already running on port {port}. Skipping startup.")
     else:
         print("Running frontend development server...")
-        shutil.rmtree(SRC_DIR / "client" / "dist", ignore_errors=True)
         subprocess.Popen(
             ["npm", "run", "dev", "--", "--port", str(port)],
             cwd=FRONTEND_DIR,
