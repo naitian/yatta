@@ -24,6 +24,7 @@ class Server:
         access_timeout: timedelta = timedelta(minutes=15),
         dev=False,
         vite_frontend=False,
+        secure_cookies: bool | None = None,
         *,
         quart_kwargs: dict = {},
         quart_auth_kwargs: dict = {},
@@ -46,6 +47,14 @@ class Server:
             secret_key = "dev_default_key"
 
         self.secret_key = secret_key
+        # secure cookies are dropped by browsers over plain http, so allow opting
+        # out for servers without TLS; default to secure everywhere but dev
+        self.secure_cookies = (not dev) if secure_cookies is None else secure_cookies
+        if not self.secure_cookies and not dev:
+            print(
+                "Warning: secure_cookies=False; session cookies will be sent "
+                "unencrypted over http."
+            )
         self.access_timeout = access_timeout
         self.app = self.setup_app()
 
@@ -55,7 +64,9 @@ class Server:
 
         app = Quart(__name__, **self.quart_kwargs)
         app.config["SECRET_KEY"] = self.secret_key
-        QuartAuth(app, **self.quart_auth_kwargs)
+        QuartAuth(
+            app, **{"cookie_secure": self.secure_cookies, **self.quart_auth_kwargs}
+        )
         QuartSchema(app, openapi_path="/api/openapi.json", **self.quart_schema_kwargs)
 
         app.register_blueprint(api)
